@@ -9,15 +9,16 @@ in [docs/SPEC.md](docs/SPEC.md).
 - Ruff, mypy and pytest run on your own computer.
 - GitHub runs the same checks on every pull request and every push to `main`, on Windows, macOS and Linux.
   It also builds the package, installs it in a clean environment and runs `provefence --version`.
+- GitHub checks every locked package for known vulnerabilities on every pull request, every push to `main` and
+  once a week.
+- Dependabot looks for updates once a week. Secret scanning and push protection are on. See
+  [SECURITY.md](SECURITY.md#repository-security-settings).
 
 There are no security features yet.
 
 ## Next issue
 
-[#3 (M0-3)](https://github.com/anilgehlotn/ProveFence/issues/3): add dependency updates and secret scanning.
-
-[#4 (M1-1)](https://github.com/anilgehlotn/ProveFence/issues/4) can also start, because it depends only on #1,
-which is finished.
+[#4 (M1-1)](https://github.com/anilgehlotn/ProveFence/issues/4): add the core data models.
 
 ## Known problems
 
@@ -33,7 +34,7 @@ Follow each issue's "Depends on" list, because the numbers alone do not give the
 
 - [x] [#1](https://github.com/anilgehlotn/ProveFence/issues/1) M0-1 Create the Python package and project layout
 - [x] [#2](https://github.com/anilgehlotn/ProveFence/issues/2) M0-2 Run formatting, type checks and tests on every pull request
-- [ ] [#3](https://github.com/anilgehlotn/ProveFence/issues/3) M0-3 Add dependency updates and secret scanning
+- [x] [#3](https://github.com/anilgehlotn/ProveFence/issues/3) M0-3 Add dependency updates and secret scanning
 
 ### M1 Core
 

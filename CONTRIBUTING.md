@@ -42,6 +42,57 @@ uv run pytest
 
 Use `uv run ruff format` to fix formatting. It also formats Python examples in Markdown files.
 
+GitHub also checks every locked package, including development packages, for known vulnerabilities. To run the
+same check yourself:
+
+```bash
+uv audit --locked --preview-features audit-command
+```
+
+If it fails, update the package. If no fix exists yet, follow
+[SECURITY.md](SECURITY.md#when-a-vulnerability-has-no-fix-yet).
+
+## Dependency updates
+
+Once a week, Dependabot may open one pull request for Python packages and one for GitHub Actions. It skips
+versions that are less than 7 days old. **Do not merge its pull requests.** Use them as a list of what to
+update, and make the change on your own branch:
+
+1. Open the Dependabot pull request. Note each name and new version, and read the release notes.
+2. Start a branch from an updated `main`:
+
+   ```bash
+   git switch main
+   git pull
+   git switch -c update-dependencies
+   ```
+
+3. **For Python packages**, run this once for each package, with the version from the pull request:
+
+   ```bash
+   uv lock --upgrade-package "NAME==VERSION"
+   ```
+
+   Then run `uv sync --locked`. If uv says there is no solution, `pyproject.toml` does not allow that version.
+   Stop and ask before you change it.
+
+4. **For GitHub Actions**, find the full commit hash of the new version:
+
+   ```bash
+   gh api repos/OWNER/REPO/commits/TAG --jq .sha
+   ```
+
+   Check that it matches the hash in the Dependabot pull request. Then replace the old hash, and the version
+   in the comment after it, in every file in `.github/workflows/`.
+
+5. Run `git diff` and check that only the updates you expect are there.
+6. Run the four checks and the audit command above.
+7. Commit under your own account, push your branch and open a pull request.
+8. After your pull request is merged, close the Dependabot one if it is still open.
+
+Dependabot does not update the uv version written in the workflow files. Change that by hand, in every
+workflow file, and check that `uv audit` still works.
+
 ## Rules that must never be broken
 
 These come from [SPEC section 4](docs/SPEC.md#4-rules-that-must-never-be-broken).
