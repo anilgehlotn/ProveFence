@@ -58,13 +58,14 @@ Python's built-in `hashlib` and `hmac` handle the log hashes, so version 0.1 doe
 
 | Technology | Use | Latest | License |
 |---|---|---|---|
-| uv | Installs Python and packages, and locks versions | 0.11.30 | MIT or Apache-2.0 |
+| uv | Installs Python and packages, locks versions and checks them for known vulnerabilities | 0.11.30 | MIT or Apache-2.0 |
 | Git and GitHub | Save code history, publish and accept contributions | Current | Service and GPL tool |
 | pytest | Runs tests | 9.2.0 | MIT |
 | Hypothesis | Tries thousands of unusual inputs | 6.179.0 | MPL-2.0 |
 | Ruff | Formats code and finds mistakes | 0.17.8 | MIT |
 | mypy | Checks data types | 2.5.0 | MIT |
 | GitHub Actions | Runs all checks on every change | Current | Service |
+| Dependabot | Shows which packages and actions have updates | Current | Service |
 
 ## 4. Version 0.5: inspection and proof
 
@@ -131,7 +132,7 @@ Never send prompts, passwords or personal data to monitoring.
 | Kubernetes | Runs many copies across many servers | When Compose is no longer enough |
 | Keycloak or a hosted login service | Single sign-on | 2.0, when a customer requires it |
 | Open Policy Agent | Standard policy engine | Optional, if large customers request it |
-| OSV vulnerability database | Lists known problems in open-source packages | 2.0, supply-chain scanner |
+| OSV vulnerability database | Lists known problems in open-source packages | 2.0, supply-chain scanner. `uv audit` already uses it in CI |
 | Sigstore | Signs releases so users can verify them | From the first public release |
 
 ## 7. AI models

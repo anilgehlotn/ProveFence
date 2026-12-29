@@ -22,6 +22,21 @@ Add a new entry when an issue settles a question that later work depends on.
 - **Why:** the MCP SDK already installs it, and 0.1 needs only Python's `hashlib` and `hmac`. An old
   version of a security library can miss security fixes.
 
+### `uv audit` checks for known vulnerabilities
+
+- **Choice:** CI runs `uv audit` on every package in `uv.lock`, including development packages. The uv version
+  is pinned in the workflow. If the command is removed or stops working, use `pip-audit` instead.
+- **Why:** it reads `uv.lock` directly, needs no extra tool, and can ignore a problem only until a fix exists.
+  `pip-audit` needs an export step and cannot do the last part. `uv audit` is still experimental, so the
+  pinned version stops it from changing without notice.
+
+### Dependabot pull requests are never merged
+
+- **Choice:** Dependabot shows what is out of date. A person makes the same update on their own branch, as
+  described in [CONTRIBUTING.md](../CONTRIBUTING.md#dependency-updates). It waits 7 days after a release.
+- **Why:** every update is made and checked by a person, and the commit history lists only people. The wait
+  gives others time to notice a bad release.
+
 ## Security
 
 ### Policy code decides, never an AI model
