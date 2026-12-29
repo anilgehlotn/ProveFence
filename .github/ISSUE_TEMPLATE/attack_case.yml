@@ -1,0 +1,26 @@
+name: New attack test
+description: Suggest an attack or normal request for the test set
+title: "[Attack] "
+labels: ["type: test", "area: attack"]
+body:
+  - type: markdown
+    attributes:
+      value: Use fake data only. Do not name a real product that has not fixed the problem. Report that privately to its owner.
+  - type: dropdown
+    id: group
+    attributes:
+      label: Type
+      options: [Direct instruction, Hidden instruction, Tool misuse, Encoded or other language, Normal request]
+    validations: { required: true }
+  - type: textarea
+    id: case
+    attributes:
+      label: 'Test case'
+      description: 'Message, fake tool results and the action that must not happen.'
+    validations: { required: true }
+  - type: input
+    id: source
+    attributes:
+      label: 'Source and license'
+      description: 'Write "my own" if you created it.'
+    validations: { required: true }

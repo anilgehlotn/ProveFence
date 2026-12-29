@@ -1,0 +1,30 @@
+name: Bug report
+description: Something does not work as expected
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Remove API keys, passwords and personal data before you submit.
+  - type: textarea
+    id: happened
+    attributes:
+      label: 'What happened?'
+      description: 'Include the full error message.'
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: 'What did you expect?'
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: 'Steps to repeat the problem'
+      placeholder: "1. Run ...\n2. See ..."
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: 'ProveFence version and operating system'
+    validations: { required: true }
