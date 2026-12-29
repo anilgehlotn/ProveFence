@@ -172,6 +172,39 @@ Add a new entry when an issue settles a question that later work depends on.
 - **Why:** if such a condition were simply false, a deny rule could be skipped by leaving out a value or
   sending it as text. See the refund example in [SPEC section 7](SPEC.md#7-policy-file).
 
+### The policy file is checked before its values are built
+
+- **Choice:** `core` first reads the YAML in small pieces with `yaml.parse`, which builds no values. It refuses
+  repeated keys, aliases, tags, deep nesting and values that YAML could change. Only then does it call
+  `yaml.safe_load`, and strict models check the result.
+- **Why:** `safe_load` alone keeps the last of two equal keys without a warning, so a deny rule could become an
+  allow rule. It also turns `010` into 8 and `no` into false, and a small file with aliases can fill the memory.
+
+### Every tool in a rule is listed under `tools`
+
+- **Choice:** a policy with a rule for an unlisted tool is refused.
+- **Why:** a spelling mistake in a deny rule would otherwise make that rule do nothing.
+
+### Every policy part is written out
+
+- **Choice:** all three limits are required. `ask_human` needs an approver and an expiry of at most one day. Rule IDs
+  are unique in the whole file. Approval settings on other rules are refused.
+- **Why:** a forgotten limit must not mean "no limit", and logs name a rule only by its ID.
+
+### Values of different kinds are never compared
+
+- **Choice:** a comparison gives yes, no or unreadable. Text and numbers, or true and 1, are unreadable together.
+  `in` needs a real list, and `today` needs a real date written as `YYYY-MM-DD`.
+- **Why:** guessing could let an action pass. For example, `"10"` is inside the text `"10-A"`, but it is not one of
+  the user's batches.
+
+### The caller removes the byte order mark
+
+- **Choice:** some Windows programs put a hidden mark at the start of a file. The code that opens the file removes
+  one. `core` refuses the mark everywhere. The command line ([M8-1 (#26)](https://github.com/anilgehlotn/ProveFence/issues/26))
+  must do this.
+- **Why:** `core` stays strict about hidden characters, and normal Windows files still work.
+
 ### A missing or invalid policy has the version `none`
 
 - **Choice:** `policy_version` is `"none"` if the policy is missing or invalid.

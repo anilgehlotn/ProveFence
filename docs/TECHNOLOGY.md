@@ -64,6 +64,7 @@ Python's built-in `hashlib` and `hmac` handle the log hashes, so version 0.1 doe
 | Hypothesis | Tries thousands of unusual inputs | 6.179.0 | MPL-2.0 |
 | Ruff | Formats code and finds mistakes | 0.17.8 | MIT |
 | mypy | Checks data types | 2.5.0 | MIT |
+| types-PyYAML | Tells mypy the types in PyYAML | 6.0.12.20261220 | Apache-2.0 |
 | GitHub Actions | Runs all checks on every change | Current | Service |
 | Dependabot | Shows which packages and actions have updates | Current | Service |
 
