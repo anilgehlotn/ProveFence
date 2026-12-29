@@ -11,6 +11,8 @@ in [docs/SPEC.md](docs/SPEC.md).
   It also builds the package, installs it in a clean environment and runs `provefence --version`.
 - GitHub checks every locked package for known vulnerabilities on every pull request, every push to `main` and
   once a week.
+- The core data models exist: `Subject`, `Action`, `SessionState` and `Decision`. They refuse wrong, missing and
+  unknown values. Nothing uses them yet.
 - Dependabot looks for updates once a week. Secret scanning and push protection are on. See
   [SECURITY.md](SECURITY.md#repository-security-settings).
 
@@ -18,7 +20,7 @@ There are no security features yet.
 
 ## Next issue
 
-[#4 (M1-1)](https://github.com/anilgehlotn/ProveFence/issues/4): add the core data models.
+[#5 (M1-2)](https://github.com/anilgehlotn/ProveFence/issues/5): load and validate the YAML policy file.
 
 ## Known problems
 
@@ -38,7 +40,7 @@ Follow each issue's "Depends on" list, because the numbers alone do not give the
 
 ### M1 Core
 
-- [ ] [#4](https://github.com/anilgehlotn/ProveFence/issues/4) M1-1 Add the core data models
+- [x] [#4](https://github.com/anilgehlotn/ProveFence/issues/4) M1-1 Add the core data models
 - [ ] [#5](https://github.com/anilgehlotn/ProveFence/issues/5) M1-2 Load and validate the YAML policy file
 - [ ] [#6](https://github.com/anilgehlotn/ProveFence/issues/6) M1-3 Implement the policy decision function
 - [ ] [#7](https://github.com/anilgehlotn/ProveFence/issues/7) M1-4 Require approval after a session reads outside content

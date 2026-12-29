@@ -133,14 +133,41 @@ provefence/
 Use Pydantic models with unknown fields forbidden and strict types, so the text `"5"` is not accepted as the
 number 5.
 
-- `action_id` must be a valid UUID, stored as text.
+- `action_id` must be a valid UUID, stored as text in its normal form: lowercase, with dashes.
+- `tenant_id`, `agent_id`, `session_id`, `code`, `message` and `policy_version` must not be empty. `user_id` and
+  `rule_id` may be `None`, but not empty text. Items in `user_roles`, `approvers` and `taint_reasons` must not be
+  empty.
+- `tenant_id`, `agent_id`, `user_id`, `session_id`, `code`, `rule_id`, `policy_version`, and each item in
+  `user_roles` and `approvers`, must not contain control, invisible or text-direction characters, or start or end
+  with a space. Letters from any language are allowed.
+- `expires_seconds` must be 1 or more when it is set.
 - `cost_inr`, `steps` and every count in `repeated_calls` must be 0 or more. NaN and infinity are refused.
-- `args` must not contain NaN or infinity anywhere, including inside nested lists and objects. Use a validator
-  that checks every level. Pydantic's `allow_inf_nan=False` setting alone misses them when `args` is loaded
-  from JSON.
-- `server` must not be empty or contain a dot. Tool names may have dots.
+- `args` and `user_attrs` must not contain NaN or infinity anywhere, including inside nested lists and objects.
+  Use a validator that checks every level. Pydantic's `allow_inf_nan=False` setting alone misses them when the
+  value is loaded from JSON.
+- `args` and `user_attrs` may be at most 32 levels deep. The outer object is level 1, and each list or object
+  inside another adds one level. Deeper values give a normal validation error.
+- A whole number in `args` or `user_attrs` may have at most 1,000 digits.
+- `server` has 1 to 64 characters: `A-Z`, `a-z`, `0-9`, `_` and `-`. It never has a dot.
+- `tool` has 1 to 128 characters: `A-Z`, `a-z`, `0-9`, `_`, `-` and `.`. These are the
+  [MCP tool name rules](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool-names).
 - Load saved models with `model_validate_json`. Strict mode refuses text values, such as `"high"` for `risk`,
   if they were loaded with `json.loads` first.
+- Every text must be possible to save as UTF-8. Half of a special character, such as `"\ud800"`, is refused in
+  text fields, in list items, and in the keys and values of `args`, `user_attrs` and `repeated_calls`.
+- The text of a validation error does not show the refused value. `errors()` and `json()` on the error still do,
+  so never log, print or return them unless the input is left out. Field names and keys are always shown.
+- `Subject`, `Action` and `Decision` are frozen, so their fields cannot be replaced. `SessionState` can change,
+  and checks each new value.
+- Neither protects values inside a list or dictionary: `action.args["amount_inr"] = 1` still works. Approval must
+  therefore hash the action again before it runs. See [section 10](#10-approval).
+- Never use `model_construct`, or `model_copy` with `update`, in product code. Both skip the checks.
+
+In the code below, `SafeText` is text that can be saved as UTF-8, `Text` is `SafeText` that is not empty, and
+`Name` is `Text` without hidden characters or outer spaces. `ServerName` and `ToolName` follow the rules above.
+`Count` is a whole number of 0 or more, `ActionId` is a UUID in its normal form, and `JsonObject` is a
+`dict[str, JsonValue]` that passes the checks above. `StrictModel` sets strict types, forbids unknown fields and
+hides values in error text.
 
 ```python
 class Risk(StrEnum):
@@ -162,39 +189,39 @@ class Source(StrEnum):
     TOOL_RESULT = "tool_result"
 
 
-class Subject(BaseModel):
-    tenant_id: str = "local"
-    agent_id: str
-    user_id: str | None = None
-    user_roles: list[str] = []
-    user_attrs: dict[str, JsonValue] = {}  # example: {"batches": ["10-A"]}
+class Subject(StrictModel):  # frozen
+    tenant_id: Name = "local"
+    agent_id: Name
+    user_id: Name | None = None
+    user_roles: list[Name] = []
+    user_attrs: JsonObject = {}  # example: {"batches": ["10-A"]}
 
 
-class Action(BaseModel):
-    action_id: str  # UUID
-    server: str = Field(pattern=r"^[^.]+$")  # example: "erp", never a dot
-    tool: str  # example: "refund_fee"
-    args: dict[str, JsonValue]
+class Action(StrictModel):  # frozen
+    action_id: ActionId
+    server: ServerName  # example: "erp", never a dot
+    tool: ToolName  # example: "refund_fee"
+    args: JsonObject
     risk: Risk
 
 
-class SessionState(BaseModel):
-    session_id: str
+class SessionState(StrictModel):  # can change, and checks each new value
+    session_id: Name
     tainted: bool = False
-    taint_reasons: list[str] = []
-    steps: int = Field(default=0, ge=0)
+    taint_reasons: list[Text] = []
+    steps: Count = 0
     cost_inr: Decimal = Field(default=Decimal("0"), ge=0, allow_inf_nan=False)
-    repeated_calls: dict[str, Annotated[int, Field(ge=0)]] = {}
+    repeated_calls: dict[SafeText, Count] = {}
 
 
-class Decision(BaseModel):
+class Decision(StrictModel):  # frozen
     effect: Effect
-    code: str  # example: "TOOL_NOT_ALLOWED"
-    message: str  # safe to show to the user
-    rule_id: str | None
-    policy_version: str
-    approvers: list[str] = []
-    expires_seconds: int | None = None
+    code: Name  # example: "TOOL_NOT_ALLOWED"
+    message: Text  # safe to show to the user
+    rule_id: Name | None
+    policy_version: Name
+    approvers: list[Name] = []
+    expires_seconds: int | None = Field(default=None, ge=1)
 ```
 
 The main function has no side effects and gives the same answer for the same input:
