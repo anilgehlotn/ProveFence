@@ -14,6 +14,32 @@ ProveFence will be an open-source security tool for AI agents that use MCP tools
 
 No security tool stops every attack. ProveFence will publish what it misses as well as what it blocks.
 
+## Set up for development
+
+You need [Git](https://git-scm.com) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+uv uses Python 3.12 for this project and does not change your system Python.
+
+```bash
+git clone https://github.com/anilgehlotn/ProveFence.git
+cd ProveFence
+uv sync
+uv run provefence --version
+```
+
+> **Intel Macs:** the first install can take a few minutes and may need
+> [Rust](https://rustup.rs) and OpenSSL, because `cryptography` is built from source.
+
+Run these checks before you open a pull request:
+
+```bash
+uv run ruff format --check
+uv run ruff check
+uv run mypy
+uv run pytest
+```
+
+See [PROGRESS.md](PROGRESS.md) for what is built so far.
+
 ## Follow or join the work
 
 - See the [milestones](https://github.com/anilgehlotn/ProveFence/milestones)

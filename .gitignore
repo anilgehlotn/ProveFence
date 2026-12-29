@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+
+# Tool caches
+.hypothesis/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Secrets: never commit these
+.env
+.env.*
+*.key
+*.pem
+
+# Local data
+*.db
+*.sqlite
+*.sqlite3
+
+# Computer files
+.DS_Store
+Thumbs.db
