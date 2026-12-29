@@ -109,6 +109,13 @@ These come from [SPEC section 4](docs/SPEC.md#4-rules-that-must-never-be-broken)
 
 Also, `src/provefence/core` must never import network, database, command-line or AI model code.
 
+Product code must never use Pydantic's `model_construct`, or `model_copy` with `update`. Both skip the safety
+checks. Create a new model instead.
+
+Product code must never log, print or return `errors()` or `json()` from a Pydantic `ValidationError` unless the
+input is left out: `errors(include_input=False, include_context=False)`. Both can show private values. Field names
+and keys are shown even then, including names that an outsider made up, so do not send them outside either.
+
 If an issue seems to need one of these rules broken, stop and ask.
 
 ## How to complete an issue

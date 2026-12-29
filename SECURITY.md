@@ -22,14 +22,14 @@ Test only systems that you own or have permission to test.
 
 | Setting | State | What it does |
 |---|---|---|
-| `Protect main` ruleset | On | Changes to `main` need a pull request and three passing `Checks` results. Force pushes and deletion are blocked. Nobody can bypass it |
+| `Protect main` ruleset | On | Changes to `main` need a pull request, three passing `Checks` results and a passing `Audit dependencies` result. Force pushes and deletion are blocked. Nobody can bypass it |
 | Secret scanning | On | Looks for known kinds of keys and passwords in the repository |
 | Push protection | On | Refuses a push that contains a secret it recognizes |
 | Private vulnerability reporting | On | Lets people report a problem privately |
 | Dependabot alerts | On | Warns the maintainer about packages with known vulnerabilities |
 | Dependabot security updates | Off | Would open extra pull requests. The alerts and the audit already give the warning |
 | Dependabot version updates | Weekly | Set in [dependabot.yml](.github/dependabot.yml). Its pull requests are reminders and are [never merged](CONTRIBUTING.md#dependency-updates) |
-| Dependency audit | Every pull request, every push to `main`, and weekly | Set in [audit.yml](.github/workflows/audit.yml). Fails if a locked package has a known vulnerability. Not yet required for merging |
+| Dependency audit | Every pull request, every push to `main`, and weekly | Set in [audit.yml](.github/workflows/audit.yml). Fails if a locked package has a known vulnerability. Must pass before merging |
 
 Secret scanning does not recognize every secret. Never test it with a real one. If a secret is ever
 committed, cancel it with the service that issued it first, because deleting the commit is not enough.

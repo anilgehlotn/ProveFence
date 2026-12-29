@@ -34,8 +34,8 @@ Add a new entry when an issue settles a question that later work depends on.
 
 - **Choice:** Dependabot shows what is out of date. A person makes the same update on their own branch, as
   described in [CONTRIBUTING.md](../CONTRIBUTING.md#dependency-updates). It waits 7 days after a release.
-- **Why:** every update is made and checked by a person, and the commit history lists only people. The wait
-  gives others time to notice a bad release.
+- **Why:** the maintainer reviews every update, and Dependabot is not added to the project's contributors.
+  The wait gives others time to notice a bad release.
 
 ## Security
 
@@ -72,15 +72,78 @@ Add a new entry when an issue settles a question that later work depends on.
   refused.
 - **Why:** a negative or meaningless number could let a session pass its limits.
 
-### `args` never contains NaN or infinity
+### `args` and `user_attrs` never contain NaN or infinity
 
 - **Choice:** they are refused at every level, including nested lists and objects. A validator checks this,
-  because Pydantic's `allow_inf_nan=False` setting alone misses them when `args` is loaded from JSON.
-- **Why:** they cannot be compared safely, and they become `null` when saved, so the action would change.
+  because Pydantic's `allow_inf_nan=False` setting alone misses them when the value is loaded from JSON.
+- **Why:** rules compare both, and these numbers cannot be compared safely. They also become `null` when saved,
+  so the value would change.
+
+### `args` and `user_attrs` are at most 32 levels deep
+
+- **Choice:** the outer object is level 1, and each list or object inside another adds one level. A deeper value
+  gives a normal validation error.
+- **Why:** both can hold outside data. Very deep data can crash code that reads it level by level, and real
+  tools do not need it.
+
+### Tool names follow the MCP rules
+
+- **Choice:** a tool name has 1 to 128 characters: `A-Z`, `a-z`, `0-9`, `_`, `-` and `.`. The MCP specification of
+  2026-07-28 says that names SHOULD follow this. ProveFence requires it, so a tool with another name, such as one
+  with `/`, cannot be used.
+- **Why:** a person approves a tool by its name. Hidden or look-alike characters could make one tool look like
+  another.
+
+### Names and IDs have no hidden characters
+
+- **Choice:** IDs, codes, roles, approvers and policy versions must not contain control, invisible or
+  text-direction characters, or start or end with a space. Letters from any language are allowed. The invisible
+  joiners U+200C and U+200D, which a few Indian words use, are refused too.
+- **Why:** two names that look the same could be different, and control characters can change what a terminal
+  shows during an approval.
+
+### Whole numbers have at most 1,000 digits
+
+- **Choice:** a longer whole number in `args` or `user_attrs` is refused.
+- **Why:** Python refuses to turn very long numbers into text, so such an action could fail when it is saved or
+  shown. Real tools do not need them.
+
+### An action ID has only one form
+
+- **Choice:** `action_id` is a UUID in lowercase with dashes. Other ways to write a UUID are refused.
+- **Why:** otherwise one action could have IDs that look different, which would confuse approvals and logs.
+
+### Important text is never empty
+
+- **Choice:** `tenant_id`, `agent_id`, `session_id`, `tool`, `code`, `message` and `policy_version` must not be
+  empty, and neither must items in `user_roles`, `approvers` and `taint_reasons`. `user_id` and `rule_id` may be
+  `None`, but not empty text. `expires_seconds` is 1 or more when set.
+- **Why:** an empty ID could match the wrong record. `None` is the only way to say that there is no user or rule.
+
+### All text can be saved as UTF-8
+
+- **Choice:** text such as `"\ud800"`, which is half of a special character, is refused in text fields, list
+  items, and the keys and values of `args`, `user_attrs` and `repeated_calls`.
+- **Why:** Python allows it, but saving it to JSON fails. An action that cannot be saved cannot be logged.
+
+### Error text does not show refused values
+
+- **Choice:** the shared base class sets `hide_input_in_errors=True`. Product code never logs, prints or returns
+  `errors()` or `json()` from a `ValidationError`, unless it leaves out the input with `include_input=False` and
+  `include_context=False`. Field names and keys are still shown, including the names of unknown fields.
+- **Why:** a refused value can be private, and logs must never hold raw personal data. The setting changes only
+  the normal error text.
+
+### Subjects, actions and decisions are frozen
+
+- **Choice:** their fields cannot be replaced after creation. `SessionState` can change, and checks each new
+  value. Product code never uses `model_construct`, or `model_copy` with `update`, because both skip the checks.
+- **Why:** what was checked should be what is used. This does not protect values inside a list or dictionary, so
+  approval must hash the action again before it runs. See [SPEC section 10](SPEC.md#10-approval).
 
 ### A server name has no dot
 
-- **Choice:** a server name must not be empty or contain a dot. Tool names may have dots.
+- **Choice:** a server name has 1 to 64 characters: `A-Z`, `a-z`, `0-9`, `_` and `-`. Tool names may have dots.
 - **Why:** otherwise server `a.b` with tool `c`, and server `a` with tool `b.c`, would both become `a.b.c`. A
   rule for one tool could then allow the other.
 
