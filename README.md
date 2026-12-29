@@ -38,7 +38,15 @@ uv run mypy
 uv run pytest
 ```
 
-See [PROGRESS.md](PROGRESS.md) for what is built so far.
+## Project documents
+
+| File | What it holds |
+|---|---|
+| [PROGRESS.md](PROGRESS.md) | What works now, the next issue and all task issues |
+| [docs/SPEC.md](docs/SPEC.md) | The full technical design |
+| [docs/TECHNOLOGY.md](docs/TECHNOLOGY.md) | Each library, and when to add it |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Choices already made, and why |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to complete an issue, and the rules to follow |
 
 ## Follow or join the work
 
