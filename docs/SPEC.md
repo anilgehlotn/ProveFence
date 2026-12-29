@@ -290,15 +290,66 @@ limits:
 ```
 
 - Operators: `eq`, `neq`, `in`, `not_in`, `lt`, `lte`, `gt`, `gte`, `exists`, `prefix`. Do not add free code or `eval`.
+  The table below shows which values fit each one.
 - `today` uses the company's time zone, set in the configuration. The caller passes `now` already in that zone. `today` is its date, compared as `YYYY-MM-DD` text.
 - `value_from: user.batches` reads `subject.user_attrs["batches"]`. The host app supplies these values after login. They never come from the model.
 - A tool name in the policy is the action's `server`, a dot and its `tool`, such as `erp.refund_fee`. The first dot ends the server name, so `erp.fees.refund` is the tool `fees.refund` on the server `erp`.
-- `core` receives the policy as text. The caller reads the file, because `core` does no I/O.
+- `core` receives the policy as text. The caller reads the file as UTF-8, because `core` does no I/O. The caller
+  also removes one byte order mark from the start of the file, if there is one. `core` refuses it anywhere.
 - Tool names match exactly in 0.1. Wildcards are rejected.
-- An unlisted tool has high risk and `reads_outside: true`.
-- The policy version is the SHA-256 hash of the normalized file.
+- Every tool used in a rule must be listed under `tools`. Otherwise the policy is refused, because a spelling
+  mistake could make a deny rule do nothing.
+- If an agent calls a tool that is not listed, the call is denied. The tool counts as high risk with
+  `reads_outside: true`.
+- The policy version is the SHA-256 hash of the checked policy, written as canonical JSON
+  ([section 11](#11-audit-log)). Comments, spacing, quotes, line endings and key order do not change it. Rule order
+  does.
 
 **In this example:** a refund of 30,000 does not match the condition, so it is denied by default. It is not sent for approval.
+
+**What the file must contain**
+
+- `version`, `id`, `default`, `agents`, `tools` and all three `limits`. `default` can only be `deny`. `agents` and an
+  agent's `rules` may be empty.
+- Each tool has `risk` and `reads_outside`. Each rule has `id`, `tool` and `effect`. A rule ID is used only once in
+  the whole file.
+- `ask_human` needs at least one approver, and `expires_seconds` from 1 to 86400. Other effects must not have either.
+- `max_steps` and `same_call` are 1 or more. `max_cost_inr` is 0 or more.
+- A path is `args.` or `user.` and then 1 to 8 names, with dots between them. `user.` reads only `user_attrs`, so a
+  rule cannot read `user_roles` yet.
+
+**What is refused in the file**
+
+- Unknown keys, the same key twice, aliases, anchors, merges, tags and a second document.
+- More than 256 KB or 16 levels.
+- Tabs, and control, invisible or text-direction characters, even in a comment.
+- Values without quotes that YAML could change, such as `no`, `010`, `1e3` and `2026-12-29`. Plain numbers, `true` and
+  `false` need no quotes. Put other values like these in quotes.
+
+An error names the file, the rule and the field, but never shows a value.
+
+**How values are compared**
+
+| Operator | Value in the policy | `value_from` |
+|---|---|---|
+| `eq`, `neq` | Text, a number, true, false or `today` | Yes |
+| `in`, `not_in` | A list of only text or only numbers, not empty | Yes, and it must be a real list |
+| `lt`, `lte`, `gt`, `gte` | A number or `today` | Yes |
+| `prefix` | Text that is not empty | No |
+| `exists` | true or false | No |
+
+- Each comparison gives yes, no or unreadable. Unreadable always leads to DENY `INVALID_VALUE`.
+- Values of different kinds are unreadable: `"5"` is not compared with `5`, and `true` is not `1`. `5` equals `5.0`.
+- `in` never searches inside a text. If `user.batches` is the text `"10-A"` and not a list, it is unreadable.
+- With `today`, the other value must be a real date written exactly as `YYYY-MM-DD`. `2026-02-30` and `2026-1-5` are
+  unreadable.
+- `exists` is yes for a value that is there, even if it is null. Every other operator finds null unreadable.
+- `core/policy.py` makes these comparisons. The `decide` function finds the values, passes `MISSING` for one that is
+  not there, uses `compare_today` when a rule says `value: today`, and refuses the action if any result is
+  unreadable. Text in `args` or `user_attrs` that says `today` has no special meaning.
+
+**Warning: `prefix` is not safe for file paths or web addresses.** `/school/../secret` starts with `/school/`, but it
+opens `/secret`. Use `eq` or `in` with the exact values.
 
 **Unreadable values:** these two rules allow refunds, except above 25,000.
 
@@ -456,6 +507,9 @@ CREATE TABLE tool_pins (server TEXT, tool TEXT, hash TEXT NOT NULL,
 | `provefence tools review` | Approves new or changed tools |
 | `provefence log show` | Shows recent decisions |
 | `provefence log verify` | Checks the log chain |
+
+Commands that read a policy file open it as UTF-8, remove one byte order mark from the start, and pass the text to
+`core`. Files with Windows line endings must work.
 
 All commands support `--json`. Exit codes: 0 success, 1 security finding, 2 user or configuration error, 3 internal error.
 

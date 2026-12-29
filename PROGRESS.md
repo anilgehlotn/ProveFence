@@ -13,6 +13,8 @@ in [docs/SPEC.md](docs/SPEC.md).
   once a week.
 - The core data models exist: `Subject`, `Action`, `SessionState` and `Decision`. They refuse wrong, missing and
   unknown values. Nothing uses them yet.
+- `load_policy` checks the text of a YAML policy file and gives it a version. No command uses it yet, and it does not
+  make decisions.
 - Dependabot looks for updates once a week. Secret scanning and push protection are on. See
   [SECURITY.md](SECURITY.md#repository-security-settings).
 
@@ -20,7 +22,7 @@ There are no security features yet.
 
 ## Next issue
 
-[#5 (M1-2)](https://github.com/anilgehlotn/ProveFence/issues/5): load and validate the YAML policy file.
+[#6 (M1-3)](https://github.com/anilgehlotn/ProveFence/issues/6): implement the policy decision function.
 
 ## Known problems
 
@@ -41,7 +43,7 @@ Follow each issue's "Depends on" list, because the numbers alone do not give the
 ### M1 Core
 
 - [x] [#4](https://github.com/anilgehlotn/ProveFence/issues/4) M1-1 Add the core data models
-- [ ] [#5](https://github.com/anilgehlotn/ProveFence/issues/5) M1-2 Load and validate the YAML policy file
+- [x] [#5](https://github.com/anilgehlotn/ProveFence/issues/5) M1-2 Load and validate the YAML policy file
 - [ ] [#6](https://github.com/anilgehlotn/ProveFence/issues/6) M1-3 Implement the policy decision function
 - [ ] [#7](https://github.com/anilgehlotn/ProveFence/issues/7) M1-4 Require approval after a session reads outside content
 - [ ] [#8](https://github.com/anilgehlotn/ProveFence/issues/8) M1-5 Test that the core has no network or database code
