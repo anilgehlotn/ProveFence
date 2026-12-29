@@ -7,20 +7,20 @@ in [docs/SPEC.md](docs/SPEC.md).
 
 - `provefence --version` prints the version.
 - Ruff, mypy and pytest run on your own computer.
+- GitHub runs the same checks on every pull request and every push to `main`, on Windows, macOS and Linux.
+  It also builds the package, installs it in a clean environment and runs `provefence --version`.
 
 There are no security features yet.
 
 ## Next issue
 
-[#2 (M0-2)](https://github.com/anilgehlotn/ProveFence/issues/2): run formatting, type checks and tests on every
-pull request.
+[#3 (M0-3)](https://github.com/anilgehlotn/ProveFence/issues/3): add dependency updates and secret scanning.
 
 [#4 (M1-1)](https://github.com/anilgehlotn/ProveFence/issues/4) can also start, because it depends only on #1,
 which is finished.
 
 ## Known problems
 
-- Windows and Linux are not tested yet. Issue #2 adds this.
 - On an Intel Mac the first install is slow and may need Rust and OpenSSL. See the [README](README.md).
 
 ## All task issues
@@ -32,7 +32,7 @@ Follow each issue's "Depends on" list, because the numbers alone do not give the
 ### M0 Setup
 
 - [x] [#1](https://github.com/anilgehlotn/ProveFence/issues/1) M0-1 Create the Python package and project layout
-- [ ] [#2](https://github.com/anilgehlotn/ProveFence/issues/2) M0-2 Run formatting, type checks and tests on every pull request
+- [x] [#2](https://github.com/anilgehlotn/ProveFence/issues/2) M0-2 Run formatting, type checks and tests on every pull request
 - [ ] [#3](https://github.com/anilgehlotn/ProveFence/issues/3) M0-3 Add dependency updates and secret scanning
 
 ### M1 Core
