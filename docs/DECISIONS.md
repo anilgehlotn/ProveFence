@@ -43,6 +43,49 @@ Add a new entry when an issue settles a question that later work depends on.
   `decide` still returns `ask_human`; only the proxy turns it into a refusal.
 - **Why:** the proxy (M3) is built before approval (M4). High-risk actions must fail closed.
 
+## Core details
+
+### Models use strict types and `StrEnum`
+
+- **Choice:** a value of the wrong type is refused, not converted. Fixed lists of values use `StrEnum`.
+- **Why:** by default Pydantic turns `"no"` into `False` and `"5"` into `5`, which can hide a mistake in a
+  security decision. Ruff rejects the older `(str, Enum)` form.
+
+### Counts and costs are never negative
+
+- **Choice:** `cost_inr`, `steps` and every `repeated_calls` count must be 0 or more. NaN and infinity are
+  refused.
+- **Why:** a negative or meaningless number could let a session pass its limits.
+
+### A server name has no dot
+
+- **Choice:** a server name must not be empty or contain a dot. Tool names may have dots.
+- **Why:** otherwise server `a.b` with tool `c`, and server `a` with tool `b.c`, would both become `a.b.c`. A
+  rule for one tool could then allow the other.
+
+### Saved models are loaded with `model_validate_json`
+
+- **Choice:** do not use `json.loads` and then build the model.
+- **Why:** strict mode accepts JSON text for values such as `risk` and `cost_inr` only when Pydantic reads the
+  JSON itself.
+
+### `core` never reads files or the clock
+
+- **Choice:** the caller passes the policy text and the current time, already in the company's time zone.
+- **Why:** the same input then always gives the same answer, and tests need no real files or dates.
+
+### A time without a time zone is refused
+
+- **Choice:** `decide` returns DENY with the code `INVALID_TIME` if `now` has no time zone. It checks this
+  before it reads any rule.
+- **Why:** without a time zone, `today` could mean the wrong date, and a rule could allow the wrong action.
+
+### Every decision has a code
+
+- **Choice:** a decision made by a matching rule uses `RULE_ALLOWED`, `RULE_ASK` or `RULE_DENIED`, unless
+  [SPEC section 6](SPEC.md#6-core-data-contracts) names another code.
+- **Why:** logs and tests can then tell a rule's refusal from a missing rule.
+
 ## Build order
 
 ### M6-2 also depends on M3-4

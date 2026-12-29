@@ -130,22 +130,29 @@ provefence/
 
 ## 6. Core data contracts
 
-Use Pydantic models with unknown fields forbidden.
+Use Pydantic models with unknown fields forbidden and strict types, so the text `"5"` is not accepted as the
+number 5.
+
+- `action_id` must be a valid UUID, stored as text.
+- `cost_inr`, `steps` and every count in `repeated_calls` must be 0 or more. NaN and infinity are refused.
+- `server` must not be empty or contain a dot. Tool names may have dots.
+- Load saved models with `model_validate_json`. Strict mode refuses text values, such as `"high"` for `risk`,
+  if they were loaded with `json.loads` first.
 
 ```python
-class Risk(str, Enum):
+class Risk(StrEnum):
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
 
 
-class Effect(str, Enum):
+class Effect(StrEnum):
     ALLOW = "allow"
     ASK = "ask_human"
     DENY = "deny"
 
 
-class Source(str, Enum):
+class Source(StrEnum):
     DEVELOPER = "developer"
     USER = "user"
     OUTSIDE = "outside"
@@ -162,7 +169,7 @@ class Subject(BaseModel):
 
 class Action(BaseModel):
     action_id: str  # UUID
-    server: str  # example: "erp"
+    server: str = Field(pattern=r"^[^.]+$")  # example: "erp", never a dot
     tool: str  # example: "refund_fee"
     args: dict[str, JsonValue]
     risk: Risk
@@ -172,9 +179,9 @@ class SessionState(BaseModel):
     session_id: str
     tainted: bool = False
     taint_reasons: list[str] = []
-    steps: int = 0
-    cost_inr: Decimal = Decimal("0")
-    repeated_calls: dict[str, int] = {}
+    steps: int = Field(default=0, ge=0)
+    cost_inr: Decimal = Field(default=Decimal("0"), ge=0, allow_inf_nan=False)
+    repeated_calls: dict[str, Annotated[int, Field(ge=0)]] = {}
 
 
 class Decision(BaseModel):
@@ -197,6 +204,8 @@ def decide(
 
 ### Decision steps, in this order
 
+Before step 1, if `now` has no time zone, return DENY `INVALID_TIME`. No rule is read.
+
 1. If the policy is missing or invalid, return DENY `POLICY_INVALID`.
 2. If the agent is not listed, return DENY `UNKNOWN_AGENT`.
 3. If a session limit is passed, return DENY `LIMIT_REACHED`.
@@ -204,7 +213,7 @@ def decide(
 5. If no rule matches, return DENY `TOOL_NOT_ALLOWED`.
 6. Choose the strictest effect: `deny`, then `ask_human`, then `allow`.
 7. If the session is tainted, the risk is high and the effect is `allow`, change it to `ask_human` with code `TAINTED_SESSION`.
-8. Return the decision with the rule ID and policy version.
+8. Return the decision with the rule ID and policy version. If no earlier step set a code, use `RULE_ALLOWED`, `RULE_ASK` or `RULE_DENIED`.
 
 If a condition refers to a missing value, that condition is false. It must never raise an error that leads to allow.
 
@@ -245,8 +254,10 @@ limits:
 ```
 
 - Operators: `eq`, `neq`, `in`, `not_in`, `lt`, `lte`, `gt`, `gte`, `exists`, `prefix`. Do not add free code or `eval`.
-- `today` uses the company's time zone, set in the configuration.
+- `today` uses the company's time zone, set in the configuration. The caller passes `now` already in that zone. `today` is its date, compared as `YYYY-MM-DD` text.
 - `value_from: user.batches` reads `subject.user_attrs["batches"]`. The host app supplies these values after login. They never come from the model.
+- A tool name in the policy is the action's `server`, a dot and its `tool`, such as `erp.refund_fee`. The first dot ends the server name, so `erp.fees.refund` is the tool `fees.refund` on the server `erp`.
+- `core` receives the policy as text. The caller reads the file, because `core` does no I/O.
 - Tool names match exactly in 0.1. Wildcards are rejected.
 - An unlisted tool has high risk and `reads_outside: true`.
 - The policy version is the SHA-256 hash of the normalized file.
