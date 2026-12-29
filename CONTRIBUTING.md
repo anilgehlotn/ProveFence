@@ -55,8 +55,8 @@ If it fails, update the package. If no fix exists yet, follow
 ## Dependency updates
 
 Once a week, Dependabot may open one pull request for Python packages and one for GitHub Actions. It skips
-versions that are less than 7 days old. **Do not merge its pull requests.** Use them as a list of what to
-update, and make the change on your own branch:
+versions that are less than 7 days old. **Its pull requests should not be merged.** Use them as a list of
+what to update, and make the change on your own branch:
 
 1. Open the Dependabot pull request. Note each name and new version, and read the release notes.
 2. Start a branch from an updated `main`:

@@ -30,12 +30,14 @@ Add a new entry when an issue settles a question that later work depends on.
   `pip-audit` needs an export step and cannot do the last part. `uv audit` is still experimental, so the
   pinned version stops it from changing without notice.
 
-### Dependabot pull requests are never merged
+### Dependabot pull requests should not be merged
 
 - **Choice:** Dependabot shows what is out of date. A person makes the same update on their own branch, as
   described in [CONTRIBUTING.md](../CONTRIBUTING.md#dependency-updates). It waits 7 days after a release.
-- **Why:** the maintainer reviews every update, and Dependabot is not added to the project's contributors.
-  The wait gives others time to notice a bad release.
+- **Why:** the maintainer reviews every update, and new commits do not come from Dependabot. The wait gives
+  others time to notice a bad release.
+- **Exception:** [#60](https://github.com/anilgehlotn/ProveFence/pull/60) was merged by mistake on 2026-12-29. The
+  history stays as it is.
 
 ## Security
 

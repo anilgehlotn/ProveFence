@@ -47,6 +47,7 @@ Follow each issue's "Depends on" list, because the numbers alone do not give the
 - [ ] [#6](https://github.com/anilgehlotn/ProveFence/issues/6) M1-3 Implement the policy decision function
 - [ ] [#7](https://github.com/anilgehlotn/ProveFence/issues/7) M1-4 Require approval after a session reads outside content
 - [ ] [#8](https://github.com/anilgehlotn/ProveFence/issues/8) M1-5 Test that the core has no network or database code
+- [ ] [#63](https://github.com/anilgehlotn/ProveFence/issues/63) M1-6 Let rules require a user role
 
 ### M2 Audit
 
