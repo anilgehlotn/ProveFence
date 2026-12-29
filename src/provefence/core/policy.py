@@ -5,6 +5,7 @@ import json
 import math
 import operator
 import re
+import unicodedata
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import date
@@ -228,7 +229,7 @@ class Match(StrEnum):
 def kind(value: object) -> str | None:
     """Name the kind of a simple value. Anything else has no kind."""
     if isinstance(value, str):
-        return "text"
+        return "text" if unicodedata.is_normalized("NFC", value) else None
     if isinstance(value, bool):  # Python counts true as a number, so check this first.
         return "true or false"
     if isinstance(value, int) or (isinstance(value, float) and math.isfinite(value)):
@@ -241,14 +242,25 @@ def list_kinds(values: list[JsonValue]) -> set[str | None]:
     return {kind(item) for item in values}
 
 
+def text_problem(text: str) -> str | None:
+    """Say what is wrong with one text in a condition, or return None."""
+    try:
+        check_name(text)
+    except ValueError as error:
+        return str(error)
+    if not unicodedata.is_normalized("NFC", text):
+        return "text must be in Unicode NFC form"
+    simple = "".join(unicodedata.normalize("NFKC", text).casefold().split())
+    if simple == TODAY and text != TODAY:
+        return "write today in small letters, without spaces"
+    return None
+
+
 def value_problem(op: Op, value: JsonValue) -> str | None:
     """Say what is wrong with a value written in the policy, or return None."""
     for item in value if isinstance(value, list) else [value]:
-        if isinstance(item, str):
-            try:
-                check_name(item)
-            except ValueError as error:
-                return str(error)
+        if isinstance(item, str) and (problem := text_problem(item)):
+            return problem
     if op in LISTS:
         if not isinstance(value, list) or list_kinds(value) not in ({"text"}, {"number"}):
             return f"{op} needs a list of only text or only numbers, and not an empty one"
@@ -276,7 +288,8 @@ def compare(op: Op, actual: JsonValue | Missing, expected: JsonValue | Missing) 
                 result = (actual in expected) == (op is Op.IN)
     elif op is Op.PREFIX:
         if isinstance(actual, str) and isinstance(expected, str) and expected:
-            result = actual.startswith(expected)
+            if kind(actual) == kind(expected) == "text":
+                result = actual.startswith(expected)
     elif kind(actual) is not None and kind(actual) == kind(expected):
         if op in EQUAL:
             result = (actual == expected) == (op is Op.EQ)
