@@ -57,6 +57,12 @@ Add a new entry when an issue settles a question that later work depends on.
   refused.
 - **Why:** a negative or meaningless number could let a session pass its limits.
 
+### `args` never contains NaN or infinity
+
+- **Choice:** they are refused at every level, including nested lists and objects. A validator checks this,
+  because Pydantic's `allow_inf_nan=False` setting alone misses them when `args` is loaded from JSON.
+- **Why:** they cannot be compared safely, and they become `null` when saved, so the action would change.
+
 ### A server name has no dot
 
 - **Choice:** a server name must not be empty or contain a dot. Tool names may have dots.
@@ -79,6 +85,19 @@ Add a new entry when an issue settles a question that later work depends on.
 - **Choice:** `decide` returns DENY with the code `INVALID_TIME` if `now` has no time zone. It checks this
   before it reads any rule.
 - **Why:** without a time zone, `today` could mean the wrong date, and a rule could allow the wrong action.
+
+### An unreadable value is denied
+
+- **Choice:** if any rule for the tool has a condition whose value is missing, has the wrong type or cannot be
+  compared, `decide` returns DENY with the code `INVALID_VALUE`. This covers action and user values, and
+  allow, ask and deny rules. Only `exists` may check a missing value safely.
+- **Why:** if such a condition were simply false, a deny rule could be skipped by leaving out a value or
+  sending it as text. See the refund example in [SPEC section 7](SPEC.md#7-policy-file).
+
+### A missing or invalid policy has the version `none`
+
+- **Choice:** `policy_version` is `"none"` if the policy is missing or invalid.
+- **Why:** every decision needs a version, and there is no valid file to calculate one from.
 
 ### Every decision has a code
 

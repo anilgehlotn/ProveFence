@@ -135,6 +135,9 @@ number 5.
 
 - `action_id` must be a valid UUID, stored as text.
 - `cost_inr`, `steps` and every count in `repeated_calls` must be 0 or more. NaN and infinity are refused.
+- `args` must not contain NaN or infinity anywhere, including inside nested lists and objects. Use a validator
+  that checks every level. Pydantic's `allow_inf_nan=False` setting alone misses them when `args` is loaded
+  from JSON.
 - `server` must not be empty or contain a dot. Tool names may have dots.
 - Load saved models with `model_validate_json`. Strict mode refuses text values, such as `"high"` for `risk`,
   if they were loaded with `json.loads` first.
@@ -209,13 +212,19 @@ Before step 1, if `now` has no time zone, return DENY `INVALID_TIME`. No rule is
 1. If the policy is missing or invalid, return DENY `POLICY_INVALID`.
 2. If the agent is not listed, return DENY `UNKNOWN_AGENT`.
 3. If a session limit is passed, return DENY `LIMIT_REACHED`.
+
+Between steps 3 and 4, check every condition of every rule for this tool, whether the rule says `allow`,
+`ask_human` or `deny`. If a value from the action or the user is missing, has the wrong type or cannot be
+compared, return DENY `INVALID_VALUE`. Check all of them, even if another condition is already false. Only
+`exists` may check a missing value safely.
+
 4. Collect every rule whose tool name and conditions match.
 5. If no rule matches, return DENY `TOOL_NOT_ALLOWED`.
 6. Choose the strictest effect: `deny`, then `ask_human`, then `allow`.
 7. If the session is tainted, the risk is high and the effect is `allow`, change it to `ask_human` with code `TAINTED_SESSION`.
 8. Return the decision with the rule ID and policy version. If no earlier step set a code, use `RULE_ALLOWED`, `RULE_ASK` or `RULE_DENIED`.
 
-If a condition refers to a missing value, that condition is false. It must never raise an error that leads to allow.
+A condition must never raise an error. If the policy is missing or invalid, `policy_version` is `"none"`.
 
 ## 7. Policy file
 
@@ -263,6 +272,22 @@ limits:
 - The policy version is the SHA-256 hash of the normalized file.
 
 **In this example:** a refund of 30,000 does not match the condition, so it is denied by default. It is not sent for approval.
+
+**Unreadable values:** these two rules allow refunds, except above 25,000.
+
+```yaml
+- id: allow-refunds
+  tool: erp.refund_fee
+  effect: allow
+- id: deny-large-refunds
+  tool: erp.refund_fee
+  effect: deny
+  when:
+    - { path: args.amount_inr, op: gt, value: 25000 }
+```
+
+If `amount_inr` is missing, or is sent as the text `"30000"`, the action is denied with `INVALID_VALUE`.
+Without this check the deny rule would not match, and the first rule would allow the refund.
 
 ## 8. Attack, fix and prove
 
