@@ -507,6 +507,46 @@ def test_wrong_kind_of_value_is_refused(ops: list[str], values: list[Any]) -> No
             assert 'rule "refund-needs-director": condition 1: value: ' in message
 
 
+TODAY_SPELLINGS = [
+    "Today",
+    "TODAY",
+    "to day",
+    "t o d a y",
+    " today",
+    "today ",
+    "ｔｏｄａｙ",
+    "Ｔoday",
+]
+
+
+@pytest.mark.parametrize("word", TODAY_SPELLINGS)
+def test_today_in_another_spelling_is_refused(word: str) -> None:
+    for op in ["eq", "neq", "prefix", *ORDER]:
+        assert "condition 1: value: " in refused(to_yaml(with_condition(op=op, value=word)))
+    for op in ["in", "not_in"]:
+        for words in ([word], ["a", word]):
+            assert "condition 1: value: " in refused(to_yaml(with_condition(op=op, value=words)))
+
+
+@pytest.mark.parametrize("text", ["today-10A", "todays", "yesterday"])
+def test_text_that_only_contains_today_is_accepted(text: str) -> None:
+    load(with_condition(op="eq", value=text))
+    load(with_condition(op="in", value=[text]))
+
+
+@pytest.mark.parametrize("text", ["e\u0301", "\u0958", "a" + "e\u0301"])
+def test_text_that_is_not_nfc_is_refused(text: str) -> None:
+    for op, value in [("eq", text), ("neq", text), ("prefix", text), ("in", ["a", text])]:
+        message = refused(to_yaml(with_condition(op=op, value=value)))
+        assert "condition 1: value: text must be in Unicode NFC form" in message
+        assert text not in message
+
+
+@pytest.mark.parametrize("text", ["\u00e9", "\u0915\u093c", "प्रिया"])
+def test_text_that_is_nfc_is_accepted(text: str) -> None:
+    load(with_condition(op="eq", value=text))
+
+
 @pytest.mark.parametrize("op", ["equals", "==", "EQ", "", 5])
 def test_unknown_operator_is_refused(op: Any) -> None:
     message = refused(to_yaml(with_condition(op=op, value=5)))
@@ -961,3 +1001,16 @@ def test_value_that_is_not_an_exact_date_is_unreadable(actual: JsonValue) -> Non
 @pytest.mark.parametrize("op", [Op.IN, Op.NOT_IN, Op.PREFIX, Op.EXISTS])
 def test_other_operators_cannot_use_today(op: Op) -> None:
     assert compare_today(op, "2026-12-29", date(2026, 12, 29)) is BAD
+
+
+@pytest.mark.parametrize("text", ["e\u0301", "\u0958"])
+def test_text_that_is_not_nfc_is_unreadable(text: str) -> None:
+    for op in (Op.EQ, Op.NEQ):
+        assert compare(op, text, "a") is BAD
+        assert compare(op, "a", text) is BAD
+        assert compare(op, text, text) is BAD
+    for op in (Op.IN, Op.NOT_IN):
+        assert compare(op, text, ["a"]) is BAD
+        assert compare(op, "a", ["a", text]) is BAD
+    assert compare(Op.PREFIX, "a" + text, "a") is BAD
+    assert compare(Op.EXISTS, text, True) is YES

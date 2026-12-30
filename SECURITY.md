@@ -28,7 +28,7 @@ Test only systems that you own or have permission to test.
 | Private vulnerability reporting | On | Lets people report a problem privately |
 | Dependabot alerts | On | Warns the maintainer about packages with known vulnerabilities |
 | Dependabot security updates | Off | Would open extra pull requests. The alerts and the audit already give the warning |
-| Dependabot version updates | Weekly | Set in [dependabot.yml](.github/dependabot.yml). Its pull requests are reminders and are [never merged](CONTRIBUTING.md#dependency-updates) |
+| Dependabot version updates | Weekly | Set in [dependabot.yml](.github/dependabot.yml). Its pull requests are reminders and [should not be merged](CONTRIBUTING.md#dependency-updates) |
 | Dependency audit | Every pull request, every push to `main`, and weekly | Set in [audit.yml](.github/workflows/audit.yml). Fails if a locked package has a known vulnerability. Must pass before merging |
 
 Secret scanning does not recognize every secret. Never test it with a real one. If a secret is ever

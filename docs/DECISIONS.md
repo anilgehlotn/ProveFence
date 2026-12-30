@@ -30,12 +30,12 @@ Add a new entry when an issue settles a question that later work depends on.
   `pip-audit` needs an export step and cannot do the last part. `uv audit` is still experimental, so the
   pinned version stops it from changing without notice.
 
-### Dependabot pull requests are never merged
+### Dependabot pull requests should not be merged
 
 - **Choice:** Dependabot shows what is out of date. A person makes the same update on their own branch, as
   described in [CONTRIBUTING.md](../CONTRIBUTING.md#dependency-updates). It waits 7 days after a release.
-- **Why:** the maintainer reviews every update, and Dependabot is not added to the project's contributors.
-  The wait gives others time to notice a bad release.
+- **Why:** the maintainer reviews every update, and new commits do not come from Dependabot. The wait gives
+  others time to notice a bad release.
 
 ## Security
 
@@ -215,6 +215,53 @@ Add a new entry when an issue settles a question that later work depends on.
 - **Choice:** a decision made by a matching rule uses `RULE_ALLOWED`, `RULE_ASK` or `RULE_DENIED`, unless
   [SPEC section 6](SPEC.md#6-core-data-contracts) names another code.
 - **Why:** logs and tests can then tell a rule's refusal from a missing rule.
+
+### Counts include every earlier attempt
+
+- **Choice:** `steps` and `repeated_calls` count every earlier attempt, also denied and rejected ones, but not the
+  action being decided. `decide` only reads them, and the proxy adds to them. A count at its limit is denied. A cost is
+  denied only above its limit.
+- **Why:** an agent that keeps trying refused actions must also be stopped. The cost of the next call is not known yet,
+  and a cost limit of 0 should still allow free calls.
+
+### Ask rules with different approvers are denied
+
+- **Choice:** if matching ask rules name different approvers, `decide` returns DENY with the code `APPROVAL_CONFLICT`. If
+  the approvers are the same, in any order, it uses the shortest expiry and the ID of the first of those rules.
+- **Why:** choosing one rule would ignore a person that another rule asks for. A refusal shows the mistake in the policy.
+
+### No named approver works only in local mode
+
+- **Choice:** a `TAINTED_SESSION` decision has empty `approvers` and expires after 300 seconds. Only in local mode does
+  this mean "the person at the terminal". Any shared or server mode must deny if no approver is named.
+- **Why:** the allow rule names nobody. On a shared server, "anybody" must never be able to approve.
+
+### A server always gives a user ID
+
+- **Choice:** only local mode may leave out `user_id`.
+- **Why:** both the agent and the person must be allowed, and a server cannot check a person it does not know.
+
+### High risk in one place is enough
+
+- **Choice:** an action is high risk if the action or the policy says so.
+- **Why:** if the two disagree, the safer answer is to ask.
+
+### Text must be in Unicode NFC form
+
+- **Choice:** the policy loader refuses other text in a condition. In `args` or `user_attrs` it is unreadable, so the
+  action is denied. Nothing is converted.
+- **Why:** the same letter can be stored in two ways. A `neq` or `not_in` rule would see two different texts and could
+  allow the action. Converting could make the checked value differ from the one that the tool receives.
+
+### Only `today` means today
+
+- **Choice:** any other spelling, such as `Today`, `to day` or wide letters, is refused in a condition.
+- **Why:** it would be compared as ordinary text, so a deny rule would quietly do nothing.
+
+### A path goes only through objects
+
+- **Choice:** a path through a list, text, a number, true, false or null is unreadable, even for `exists`.
+- **Why:** an agent could otherwise avoid a deny rule by putting a value inside a list.
 
 ## Build order
 

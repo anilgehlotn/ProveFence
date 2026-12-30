@@ -228,17 +228,19 @@ The main function has no side effects and gives the same answer for the same inp
 
 ```python
 def decide(
-    policy: Policy, subject: Subject, action: Action, session: SessionState, now: datetime
+    policy: Policy | None, subject: Subject, action: Action, session: SessionState, now: datetime
 ) -> Decision: ...
 ```
 
 ### Decision steps, in this order
 
+Give `None` as the policy if it could not be loaded.
+
 Before step 1, if `now` has no time zone, return DENY `INVALID_TIME`. No rule is read.
 
 1. If the policy is missing or invalid, return DENY `POLICY_INVALID`.
 2. If the agent is not listed, return DENY `UNKNOWN_AGENT`.
-3. If a session limit is passed, return DENY `LIMIT_REACHED`.
+3. If a session limit is reached, return DENY `LIMIT_REACHED`. See "Session limits" below.
 
 Between steps 3 and 4, check every condition of every rule for this tool, whether the rule says `allow`,
 `ask_human` or `deny`. If a value from the action or the user is missing, has the wrong type or cannot be
@@ -247,11 +249,36 @@ compared, return DENY `INVALID_VALUE`. Check all of them, even if another condit
 
 4. Collect every rule whose tool name and conditions match.
 5. If no rule matches, return DENY `TOOL_NOT_ALLOWED`.
-6. Choose the strictest effect: `deny`, then `ask_human`, then `allow`.
-7. If the session is tainted, the risk is high and the effect is `allow`, change it to `ask_human` with code `TAINTED_SESSION`.
+6. Choose the strictest effect: `deny`, then `ask_human`, then `allow`. If it is `ask_human` and the matching ask
+   rules name different approvers, return DENY `APPROVAL_CONFLICT`. The order of the names does not matter. If the
+   approvers are the same, use the shortest expiry.
+7. If the session is tainted, the risk is high and the effect is `allow`, change it to `ask_human` with code
+   `TAINTED_SESSION`, no approvers and an expiry of 300 seconds. The risk is high if the action or the policy says so.
 8. Return the decision with the rule ID and policy version. If no earlier step set a code, use `RULE_ALLOWED`, `RULE_ASK` or `RULE_DENIED`.
 
 A condition must never raise an error. If the policy is missing or invalid, `policy_version` is `"none"`.
+
+**Rule ID:** when several rules lead to the answer, `rule_id` is the first of them in the file. For `INVALID_VALUE` it
+is the first rule with an unreadable value, and for `APPROVAL_CONFLICT` the first matching ask rule. It is `None` if
+no rule led to the answer.
+
+**Message:** each code has one fixed sentence. It never contains a value.
+
+**Session limits**
+
+- `steps` and `repeated_calls` count every earlier attempt in the session, also denied and rejected ones. They do not
+  include the action being decided. `decide` only reads them. The proxy adds to both for every attempt.
+- An action is denied if `steps` is at or above `max_steps`, or if the count for the same call is at or above
+  `same_call`. So `max_steps: 25` lets 25 attempts through, and the next one is denied.
+- `cost_inr` is what the session has cost so far. An action is denied only if it is above `max_cost_inr`, so a limit of
+  0 still allows free calls.
+- The key in `repeated_calls` comes from `call_key` in `core/engine.py`. It is the SHA-256 hash of the server, tool and
+  `args` as canonical JSON, so private values are not stored in the session.
+
+**Empty approvers:** a `TAINTED_SESSION` decision names no approver. Only in local mode does this mean "the person at
+the terminal". Any shared or server mode must deny if no approver is named.
+
+**User ID:** a server must always give a `user_id`. Only local mode may leave it out.
 
 ## 7. Policy file
 
@@ -316,7 +343,9 @@ limits:
 - `ask_human` needs at least one approver, and `expires_seconds` from 1 to 86400. Other effects must not have either.
 - `max_steps` and `same_call` are 1 or more. `max_cost_inr` is 0 or more.
 - A path is `args.` or `user.` and then 1 to 8 names, with dots between them. `user.` reads only `user_attrs`, so a
-  rule cannot read `user_roles` yet.
+  rule cannot read `user_roles` until [#63](https://github.com/anilgehlotn/ProveFence/issues/63) is built.
+- Text in a condition must be in Unicode NFC form. `today` in any other spelling, such as `Today` or `to day`, is
+  refused, alone or in a list.
 
 **What is refused in the file**
 
@@ -343,10 +372,22 @@ An error names the file, the rule and the field, but never shows a value.
 - `in` never searches inside a text. If `user.batches` is the text `"10-A"` and not a list, it is unreadable.
 - With `today`, the other value must be a real date written exactly as `YYYY-MM-DD`. `2026-02-30` and `2026-1-5` are
   unreadable.
+- Text from `args` or `user_attrs` that is not in Unicode NFC form is unreadable. Only values that a rule compares are
+  checked.
+- A path that goes through a list, text, a number, true, false or null is unreadable, even for `exists`. Otherwise
+  putting a value inside a list could avoid a deny rule.
 - `exists` is yes for a value that is there, even if it is null. Every other operator finds null unreadable.
 - `core/policy.py` makes these comparisons. The `decide` function finds the values, passes `MISSING` for one that is
   not there, uses `compare_today` when a rule says `value: today`, and refuses the action if any result is
   unreadable. Text in `args` or `user_attrs` that says `today` has no special meaning.
+
+**Warning: capitals count.** `10-a` is not equal to `10-A`. A `deny` rule for `Export` does not stop `export`. When you
+can, write rules that allow exact values instead of rules that refuse some values.
+
+**Warning: the same letter can be stored in two ways.** Only the NFC form is accepted. For example, `é` must be one
+character. The Hindi letter `क़` is the other way round: its NFC form is two characters, `क` (U+0915) and the dot
+(U+093C). Some programs send it as one character (U+0958), and such an action is denied with `INVALID_VALUE`. This is
+safe, but it can surprise a real user, so the app should turn its text into NFC form first.
 
 **Warning: `prefix` is not safe for file paths or web addresses.** `/school/../secret` starts with `/school/`, but it
 opens `/secret`. Use `eq` or `in` with the exact values.
