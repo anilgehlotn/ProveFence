@@ -16,7 +16,7 @@ in [docs/SPEC.md](docs/SPEC.md).
 - `load_policy` checks the text of a YAML policy file and gives it a version. No command uses it yet.
 - `decide` answers allow, ask or deny for one action, using fixed code. Nothing calls it yet, so no real action is
   stopped. It reads the session's counts and taint mark, but nothing sets them yet.
-- Dependabot looks for updates once a week. Secret scanning and push protection are on. See
+- Packages are updated by hand once a month. Dependabot alerts, secret scanning and push protection are on. See
   [SECURITY.md](SECURITY.md#repository-security-settings).
 
 No security feature protects a real agent yet.

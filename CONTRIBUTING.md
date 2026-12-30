@@ -54,12 +54,9 @@ If it fails, update the package. If no fix exists yet, follow
 
 ## Dependency updates
 
-Once a week, Dependabot may open one pull request for Python packages and one for GitHub Actions. It skips
-versions that are less than 7 days old. **Its pull requests should not be merged.** Use them as a list of
-what to update, and make the change on your own branch:
+Update packages by hand once a month. Do not wait if the audit fails or a Dependabot alert appears.
 
-1. Open the Dependabot pull request. Note each name and new version, and read the release notes.
-2. Start a branch from an updated `main`:
+1. Start a branch from an updated `main`:
 
    ```bash
    git switch main
@@ -67,7 +64,14 @@ what to update, and make the change on your own branch:
    git switch -c update-dependencies
    ```
 
-3. **For Python packages**, run this once for each package, with the version from the pull request:
+2. **For Python packages**, see what is out of date. This command changes nothing:
+
+   ```bash
+   uv lock --upgrade --dry-run
+   ```
+
+   For each package, open `https://pypi.org/project/NAME/#history` and read the release notes. Skip versions that are
+   less than 7 days old, unless they fix a vulnerability. Then run this once for each package that you update:
 
    ```bash
    uv lock --upgrade-package "NAME==VERSION"
@@ -76,22 +80,27 @@ what to update, and make the change on your own branch:
    Then run `uv sync --locked`. If uv says there is no solution, `pyproject.toml` does not allow that version.
    Stop and ask before you change it.
 
-4. **For GitHub Actions**, find the full commit hash of the new version:
+3. **For GitHub Actions**, find the latest version of each action in `.github/workflows/`, and its date:
+
+   ```bash
+   gh api repos/OWNER/REPO/releases/latest --jq '.tag_name, .published_at'
+   ```
+
+   Use the same 7-day rule and read the release notes. Then find the full commit hash of that version:
 
    ```bash
    gh api repos/OWNER/REPO/commits/TAG --jq .sha
    ```
 
-   Check that it matches the hash in the Dependabot pull request. Then replace the old hash, and the version
-   in the comment after it, in every file in `.github/workflows/`.
+   Replace the old hash, and the version in the comment after it, in every file in `.github/workflows/`.
 
-5. Run `git diff` and check that only the updates you expect are there.
-6. Run the four checks and the audit command above.
-7. Commit under your own account, push your branch and open a pull request.
-8. After your pull request is merged, close the Dependabot one if it is still open.
+4. Run `git diff` and check that only the updates you expect are there.
+5. Run the four checks and the audit command above.
+6. Commit under your own account, push your branch and open a pull request.
 
-Dependabot does not update the uv version written in the workflow files. Change that by hand, in every
-workflow file, and check that `uv audit` still works.
+These commands do not show the uv version in the workflow files, or the `uv_build` version in `pyproject.toml`. To
+update uv, change it in every workflow file, check that `pyproject.toml` allows the matching `uv_build`, and check that
+`uv audit` still works.
 
 ## Rules that must never be broken
 
