@@ -126,7 +126,16 @@ provefence/
   dashboard/     # added in 1.0: React application
 ```
 
-`core` must not import network, database, CLI or LLM code. Add an automated test that enforces this.
+`core` must not import network, database, CLI or LLM code. `tests/unit/test_core_imports.py` enforces this:
+
+- It reads every Python file in `core` with Python's `ast` module, and never runs the code. Imports inside functions
+  are checked too.
+- `core` may import only its own files and the libraries in the test's `ALLOWED` list. Anything else is refused until the
+  maintainer approves it.
+- `open`, `exec`, `eval`, `__import__`, `input` and `print` are refused. So is reading the clock, such as with
+  `datetime.now()`.
+- The test finds mistakes. It cannot find code that is hidden on purpose, such as with `getattr`, so every change to
+  `core` still needs a review.
 
 ## 6. Core data contracts
 
@@ -291,6 +300,8 @@ functions are in `core/taint.py`:
   before the agent gets the content.
 - Once tainted, always tainted. No function in `core` clears the mark. `SessionState` refuses to set `tainted` back to
   false, and to replace or delete `taint_reasons`. It refuses before anything changes, so the mark is still there.
+- Product code must never call `__init__` on a session again. That would start the session from the beginning and clear
+  the mark. Create a new `SessionState` only for a new session.
 - A saved session that has reasons but `tainted: false` is refused, because someone may have changed it.
 - Each reason in `taint_reasons` is a fixed sentence. It may name the tool, but never holds a file name, an argument or
   any content. The same reason is added once.

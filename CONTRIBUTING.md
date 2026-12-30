@@ -116,7 +116,8 @@ These come from [SPEC section 4](docs/SPEC.md#4-rules-that-must-never-be-broken)
 8. A drafted rule never becomes active without a person's approval.
 9. Attack tests run only against fake data and systems the user owns.
 
-Also, `src/provefence/core` must never import network, database, command-line or AI model code.
+Also, `src/provefence/core` must never import network, database, command-line or AI model code. A test refuses every
+import that is not on its allowed list. Ask before you add one.
 
 Product code must never use Pydantic's `model_construct`, or `model_copy` with `update`. Both skip the safety
 checks. Create a new model instead.
