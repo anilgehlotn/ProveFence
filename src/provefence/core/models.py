@@ -4,10 +4,10 @@ import math
 import re
 from decimal import Decimal
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Any, Self
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 MAX_LEVELS = 32
 TOO_LARGE = 10**1000  # The first whole number with more than 1,000 digits.
@@ -140,7 +140,10 @@ class Action(StrictModel):
 
 
 class SessionState(StrictModel):
-    """What has happened in a session so far. Each new value is checked."""
+    """What has happened in a session so far. Each new value is checked.
+
+    The taint mark is permanent. A change that would remove it is refused before anything changes.
+    """
 
     model_config = ConfigDict(validate_assignment=True)
 
@@ -150,6 +153,27 @@ class SessionState(StrictModel):
     steps: Count = 0
     cost_inr: Decimal = Field(default=Decimal("0"), ge=0, allow_inf_nan=False)
     repeated_calls: dict[SafeText, Count] = {}
+
+    @model_validator(mode="after")
+    def check_taint(self) -> Self:
+        """Refuse reasons without the mark, because a saved session may have been changed."""
+        if self.taint_reasons and not self.tainted:
+            raise ValueError("taint_reasons needs tainted: true")
+        return self
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        """Runs before a field changes. An "after" validator would be too late."""
+        if name == "tainted" and self.tainted and value is False:
+            raise ValueError("tainted cannot be removed")
+        if name == "taint_reasons":
+            raise ValueError("taint_reasons cannot be replaced")
+        super().__setattr__(name, value)
+
+    def __delattr__(self, name: str) -> None:
+        """Deleting a field would also remove the mark."""
+        if name in ("tainted", "taint_reasons"):
+            raise ValueError(f"{name} cannot be deleted")
+        super().__delattr__(name)
 
 
 class Decision(StrictModel):

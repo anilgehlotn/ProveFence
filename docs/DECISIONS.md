@@ -264,6 +264,26 @@ Add a new entry when an issue settles a question that later work depends on.
 - **Choice:** a path through a list, text, a number, true, false or null is unreadable, even for `exists`.
 - **Why:** an agent could otherwise avoid a deny rule by putting a value inside a list.
 
+### A tainted session stays tainted
+
+- **Choice:** no function in `core` clears the mark, and `SessionState` refuses to remove it. It checks in `__setattr__`,
+  before the value changes. A saved session with reasons but no mark is refused. A new session starts clean.
+- **Why:** the agent still remembers what it read, so a hidden instruction can work much later. A Pydantic "after"
+  validator is not enough, because it raises an error but leaves the changed value in place.
+
+### Tools that are not listed taint the session
+
+- **Choice:** a tool that the policy does not list counts as reading outside content. So does every tool if there is no
+  valid policy. An error from a tool counts as its result.
+- **Why:** nobody has said that the tool is safe, and an error message can also hold hidden instructions.
+
+### Taint reasons are fixed sentences
+
+- **Choice:** a reason names only the tool, or says that the user gave content. `taint_by_user` takes no file name. The
+  list stops at 20 reasons, but the session is always marked.
+- **Why:** reasons are shown during approval and may be saved, so they must not hold private values. A limit stops the
+  list from growing without end.
+
 ## Build order
 
 ### M6-2 also depends on M3-4
