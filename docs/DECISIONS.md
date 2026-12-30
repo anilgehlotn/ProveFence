@@ -36,8 +36,6 @@ Add a new entry when an issue settles a question that later work depends on.
   described in [CONTRIBUTING.md](../CONTRIBUTING.md#dependency-updates). It waits 7 days after a release.
 - **Why:** the maintainer reviews every update, and new commits do not come from Dependabot. The wait gives
   others time to notice a bad release.
-- **Exception:** [#60](https://github.com/anilgehlotn/ProveFence/pull/60) was merged by mistake on 2026-12-29. The
-  history stays as it is.
 
 ## Security
 
