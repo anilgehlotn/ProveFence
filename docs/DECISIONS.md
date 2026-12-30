@@ -30,11 +30,12 @@ Add a new entry when an issue settles a question that later work depends on.
   `pip-audit` needs an export step and cannot do the last part. `uv audit` is still experimental, so the
   pinned version stops it from changing without notice.
 
-### Dependabot pull requests should not be merged
+### Packages are updated by hand
 
-- **Choice:** Dependabot shows what is out of date. A person makes the same update on their own branch, as
-  described in [CONTRIBUTING.md](../CONTRIBUTING.md#dependency-updates). It waits 7 days after a release.
-- **Why:** the maintainer reviews every update, and new commits do not come from Dependabot. The wait gives
+- **Choice:** Dependabot does not open pull requests, so there is no `dependabot.yml`. Once a month a person updates
+  packages, as described in [CONTRIBUTING.md](../CONTRIBUTING.md#dependency-updates), and skips versions that are less
+  than 7 days old, unless they fix a vulnerability. Dependabot alerts and the weekly audit stay on.
+- **Why:** the maintainer reviews every update, and a bot's pull request can be merged by mistake. The wait gives
   others time to notice a bad release.
 
 ## Security
