@@ -676,8 +676,9 @@ def test_sessions_do_not_share_default_values() -> None:
 def test_sessions_made_from_the_same_values_stay_separate() -> None:
     reasons = ["email.read"]
     calls = {"erp.refund_fee": 1}
-    first = SessionState(session_id="session-1", taint_reasons=reasons, repeated_calls=calls)
-    second = SessionState(session_id="session-2", taint_reasons=reasons, repeated_calls=calls)
+    shared: dict[str, Any] = {"tainted": True, "taint_reasons": reasons, "repeated_calls": calls}
+    first = SessionState(session_id="session-1", **shared)
+    second = SessionState(session_id="session-2", **shared)
 
     first.taint_reasons.append("web.read")
     first.repeated_calls["erp.refund_fee"] = 9
@@ -694,3 +695,93 @@ def test_changing_the_original_args_does_not_change_the_action() -> None:
     args["items"][0]["id"] = 2
 
     assert action.args == {"amount_inr": 100, "items": [{"id": 1}]}
+
+
+# The taint mark is permanent
+
+
+def tainted_session() -> SessionState:
+    return SessionState(session_id="session-1", tainted=True, taint_reasons=["reason"])
+
+
+@pytest.mark.parametrize("value", [False, 0, None, "no"])
+def test_taint_mark_cannot_be_removed(value: Any) -> None:
+    session = tainted_session()
+    with pytest.raises(ValueError):
+        session.tainted = value
+    assert session.tainted is True
+    assert session == tainted_session()
+
+
+@pytest.mark.parametrize("value", [[], ["reason"], ["other"], None])
+@pytest.mark.parametrize("tainted", [True, False])
+def test_taint_reasons_cannot_be_replaced(value: Any, tainted: bool) -> None:
+    session = tainted_session() if tainted else SessionState(session_id="session-1")
+    before = session.taint_reasons
+    with pytest.raises(ValueError):
+        session.taint_reasons = value
+    assert session.taint_reasons is before
+    assert session.taint_reasons == (["reason"] if tainted else [])
+    assert session.tainted is tainted
+
+
+@pytest.mark.parametrize("field", ["tainted", "taint_reasons"])
+def test_taint_fields_cannot_be_deleted(field: str) -> None:
+    session = tainted_session()
+    with pytest.raises(ValueError):
+        delattr(session, field)
+    assert session == tainted_session()
+
+
+def test_error_for_a_refused_taint_change_shows_no_value() -> None:
+    session = tainted_session()
+    with pytest.raises(ValueError) as error:
+        session.taint_reasons = ["FAKE-PRIVATE-VALUE"]
+    assert "FAKE-PRIVATE-VALUE" not in str(error.value)
+
+
+def test_normal_session_changes_still_work() -> None:
+    session = SessionState(session_id="session-1")
+    session.tainted = False
+    session.tainted = True
+    session.tainted = True
+    session.taint_reasons.append("reason")
+    session.steps = 4
+    session.cost_inr = Decimal("2.5")
+    session.repeated_calls = {"key": 1}
+    assert session.model_dump() == {
+        "session_id": "session-1",
+        "tainted": True,
+        "taint_reasons": ["reason"],
+        "steps": 4,
+        "cost_inr": Decimal("2.5"),
+        "repeated_calls": {"key": 1},
+    }
+    with pytest.raises(ValidationError):
+        session.steps = -1
+
+
+@pytest.mark.parametrize("extra", ['"tainted": false, ', ""])
+def test_saved_session_with_reasons_but_no_mark_is_refused(extra: str) -> None:
+    text = f'{{"session_id": "s", {extra}"taint_reasons": ["FAKE-PRIVATE-VALUE"]}}'
+    with pytest.raises(ValidationError) as error:
+        SessionState.model_validate_json(text)
+    assert "taint_reasons needs tainted: true" in str(error.value)
+    assert "FAKE-PRIVATE-VALUE" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    ("tainted", "reasons"), [(False, []), (True, []), (True, ["reason"]), (True, ["a", "b"])]
+)
+def test_good_session_is_the_same_after_saving_and_loading(
+    tainted: bool, reasons: list[str]
+) -> None:
+    session = SessionState(
+        session_id="s", tainted=tainted, taint_reasons=reasons, cost_inr=Decimal("1.50")
+    )
+    loaded = SessionState.model_validate_json(session.model_dump_json())
+    assert loaded == session
+    if tainted:
+        with pytest.raises(ValueError):
+            loaded.tainted = False
+        assert loaded.tainted is True

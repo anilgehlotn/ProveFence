@@ -280,6 +280,28 @@ the terminal". Any shared or server mode must deny if no approver is named.
 
 **User ID:** a server must always give a `user_id`. Only local mode may leave it out.
 
+### Tainted sessions
+
+A session is tainted once it has read content from outside, because that content can hold hidden instructions. The
+functions are in `core/taint.py`:
+
+- `taint_by_tool` marks the session if the tool has `reads_outside: true`, is not listed, or if there is no valid policy.
+  The proxy calls it before it returns the tool's result. See [section 9](#9-mcp-proxy).
+- `taint_by_user` marks the session when a user gives it outside content, such as an uploaded file. The app calls it
+  before the agent gets the content.
+- Once tainted, always tainted. No function in `core` clears the mark. `SessionState` refuses to set `tainted` back to
+  false, and to replace or delete `taint_reasons`. It refuses before anything changes, so the mark is still there.
+- A saved session that has reasons but `tainted: false` is refused, because someone may have changed it.
+- Each reason in `taint_reasons` is a fixed sentence. It may name the tool, but never holds a file name, an argument or
+  any content. The same reason is added once.
+- The list holds at most 20 reasons. After that, new reasons are left out, but the session is still marked.
+
+**Limits of this protection:** it stops mistakes, not an attacker who can already run code or edit files.
+
+- Other code in the same program can still empty the list from inside, such as with `taint_reasons.clear()`. The mark
+  itself stays. Code that avoids the model on purpose can remove the mark too.
+- A person who can edit the saved session can remove both the mark and the reasons. The model cannot notice this.
+
 ## 7. Policy file
 
 ```yaml
@@ -482,7 +504,8 @@ Run all attacks and normal cases with the proposed policy. Accept the draft only
 4. Write an audit entry called `intended` before running a high-risk action.
 5. For `ask_human`, wait for the approval service. For `deny`, return a tool error with a safe message.
 6. Add the credential, call the real server with a timeout and write the result status.
-7. If the tool has `reads_outside: true`, mark the session tainted **before** returning its result.
+7. Call `taint_by_tool` **before** returning anything from the tool to the agent, also an error. It marks the session as
+   tainted if the tool has `reads_outside: true` or is not listed. If the mark cannot be saved, do not return the result.
 8. Limit result size, 1 MB by default.
 
 **Tool pinning.** On first use, show the tool to the user and store a SHA-256 hash of its name, description and input schema. If the hash changes, disable the tool and ask for a new review.

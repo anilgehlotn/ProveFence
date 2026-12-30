@@ -689,10 +689,11 @@ def test_same_input_gives_the_same_answer_and_nothing_changes(case: Case) -> Non
 @given(case=cases())
 def test_taint_never_makes_an_answer_weaker(case: Case) -> None:
     policy, subject, action, session, now = case
-    session.tainted = False
-    clean = decide(*case)
-    session.tainted = True
-    tainted = decide(*case)
+    data = session.model_dump()
+    clean_session = SessionState.model_validate(data | {"tainted": False})
+    tainted_session = SessionState.model_validate(data | {"tainted": True})
+    clean = decide(policy, subject, action, clean_session, now)
+    tainted = decide(policy, subject, action, tainted_session, now)
     assert RANK[tainted.effect] >= RANK[clean.effect]
     if clean.effect is not Effect.ALLOW:
         assert tainted == clean
