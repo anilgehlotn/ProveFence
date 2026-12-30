@@ -18,6 +18,8 @@ in [docs/SPEC.md](docs/SPEC.md).
   stopped. It reads the session's counts, but nothing sets them yet.
 - `taint_by_tool` and `taint_by_user` mark a session that reads outside content. `decide` then asks a person before a
   high-risk action that a rule allows. The proxy and the app do not call them yet.
+- A test refuses any import in the core that is not on a short allowed list, and any use of files, the terminal or the
+  clock.
 - Packages are updated by hand once a month. Dependabot alerts, secret scanning and push protection are on. See
   [SECURITY.md](SECURITY.md#repository-security-settings).
 
@@ -25,7 +27,7 @@ No security feature protects a real agent yet.
 
 ## Next issue
 
-[#8 (M1-5)](https://github.com/anilgehlotn/ProveFence/issues/8): test that the core has no network or database code.
+[#63 (M1-6)](https://github.com/anilgehlotn/ProveFence/issues/63): let rules require a user role.
 
 ## Known problems
 
@@ -49,7 +51,7 @@ Follow each issue's "Depends on" list, because the numbers alone do not give the
 - [x] [#5](https://github.com/anilgehlotn/ProveFence/issues/5) M1-2 Load and validate the YAML policy file
 - [x] [#6](https://github.com/anilgehlotn/ProveFence/issues/6) M1-3 Implement the policy decision function
 - [x] [#7](https://github.com/anilgehlotn/ProveFence/issues/7) M1-4 Require approval after a session reads outside content
-- [ ] [#8](https://github.com/anilgehlotn/ProveFence/issues/8) M1-5 Test that the core has no network or database code
+- [x] [#8](https://github.com/anilgehlotn/ProveFence/issues/8) M1-5 Test that the core has no network or database code
 - [ ] [#63](https://github.com/anilgehlotn/ProveFence/issues/63) M1-6 Let rules require a user role
 
 ### M2 Audit

@@ -159,6 +159,12 @@ Add a new entry when an issue settles a question that later work depends on.
 - **Choice:** the caller passes the policy text and the current time, already in the company's time zone.
 - **Why:** the same input then always gives the same answer, and tests need no real files or dates.
 
+### `core` has a list of allowed imports
+
+- **Choice:** a test refuses every import in `core` that is not on its `ALLOWED` list. It also refuses `open`, `exec`,
+  `eval`, `__import__`, `input`, `print` and reading the clock. Only the maintainer approves a new import.
+- **Why:** a list of forbidden imports would miss every library that nobody thought of.
+
 ### A time without a time zone is refused
 
 - **Choice:** `decide` returns DENY with the code `INVALID_TIME` if `now` has no time zone. It checks this
